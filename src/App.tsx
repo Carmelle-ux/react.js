@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import TodoItem from "./TodoItem";
+import { Construction } from "lucide-react";
 
-type priority ="Urgente " | "Moyenne" | "Basse"
+type priority = "Urgente" | "Moyenne" | "Basse"
 
 type Todo = {
   id:number;
@@ -12,7 +14,15 @@ type Todo = {
 function App() {
   const [input, setInput] = useState<string>("")
   const [priority, setPriority] = useState<priority>("Moyenne")
-  const [todos, setTodos] = useState<Todo[]>([])
+  const savedTodos = localStorage.getItem("todos")
+  const initialTodos: Todo[] = savedTodos ? JSON.parse(savedTodos) : []
+  const [todos, setTodos] = useState<Todo[]>(initialTodos)
+  const [filter , setFilter] = useState<priority | "Tous">("Tous")
+
+  useEffect(() => {
+    localStorage.setItem("todos", JSON.stringify(todos))  
+
+  },[todos])
 
   function addTodo(){
     if (input.trim() =="") {
@@ -24,9 +34,52 @@ function App() {
   priority: priority
  }
  const newTodos = [newTodo, ...todos]
+ setTodos(newTodos)
+ setInput("")
+ setPriority("Moyenne")
+ console.log(newTodos);
+
 }
 
-// create a function that returns the sum of two numbers
+let filteredTodos: Todo[] = []
+if (filter === "Tous") {
+  filteredTodos = todos
+} else {
+  filteredTodos = todos.filter((todo) => todo.priority === filter)
+}
+const urgentCount = todos.filter((t) => t.priority === "Urgente").length;
+const meduimCount = todos.filter((t) => t.priority === "Moyenne").length;
+const lowCount = todos.filter((t) => t.priority === "Basse").length;
+const totalCount = todos.length;
+
+
+function deleteTodo(id: number) {
+  const newTodos = todos.filter((todo) => todo.id !== id);
+  setTodos(newTodos);
+}   
+const [selectedTodos, setSelectedTodos] = useState<Set<number>>(new Set());   
+
+function toggleSelectedTodo(id: number) {
+const newSelected = new Set(selectedTodos)
+if (newSelected.has(id)) {
+  newSelected.delete(id)
+} else {
+  newSelected.add(id)
+}
+setSelectedTodos(newSelected)
+}
+
+function finishSelceted() {
+  const newTodos = todos.filter((todo) => {
+    if(selectedTodos.has(todo.id)) {
+      return false
+    }else {
+    return true
+    }
+  })
+  setTodos(newTodos)
+  setSelectedTodos(new Set())
+}
 
   return (
     <>
@@ -51,6 +104,71 @@ function App() {
                 <option value="Basse">Basse</option>
           </select>
           <button onClick={addTodo} className="btn btn-primary">Ajouter</button>
+        </div>
+        <div>
+          <div className="space-y-2 flex-1 h-fit">
+           <div className="flex items-center justify-between">
+             <div className="flex flex-wrap gap-4">
+             <button
+  className={`btn btn-soft ${filter === "Tous" ? "btn-primary" : ""}`}
+  onClick={()=> setFilter("Tous")}>
+  Tous ({totalCount})
+</button>
+
+           <button
+  className={`btn btn-soft ${filter === "Urgente" ? "btn-primary" : ""}`}
+  onClick={()=> setFilter("Urgente")}>
+  Urgente({urgentCount})
+</button>
+
+           <button
+  className={`btn btn-soft ${filter === "Moyenne" ? "btn-primary" : ""}`}
+  onClick={()=> setFilter("Moyenne")}>
+  Moyenne ({meduimCount})
+</button>
+
+           <button
+  className={`btn btn-soft ${filter === "Basse" ? "btn-primary" : ""}`}
+  onClick={()=> setFilter("Basse")}>
+  Basse ({lowCount})
+</button>
+
+
+
+            </div>
+            <button 
+className="btn btn-primary "
+onClick={finishSelceted}
+disabled={selectedTodos.size === 0}
+>
+Finir la sélection ({selectedTodos.size})
+</button>
+           </div>
+            {filteredTodos.length > 0 ? (
+
+              <ul className="divide-y divide-primary/20">
+                {filteredTodos.map((todo) => (
+                  <li key ={todo.id}>
+                   <TodoItem  todo = {todo} 
+                   onDelete={() => deleteTodo(todo.id)}
+                   isSelected={selectedTodos.has(todo.id)}
+                   onToggleSelect={() => toggleSelectedTodo(todo.id)}
+                    />
+                  </li>
+                ))
+                  
+                }
+              </ul>
+            ) : (
+              <div className="flex justify-center items-center flex-col p-5">
+                <div>
+                 <Construction strokeWidth={1} className="w-40 h-40 text-primary"/> 
+                </div>
+                <p className="text-sm">Aucun tâche pour ce filtre</p>
+              </div>
+            )
+              }
+          </div>
         </div>
         </div>
       </div>
